@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Michi Video ကြည့်ရှုပြီး ငွေရှာပါ</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        /* --- Themes Configurations --- */
+        :root {
+            /* Default Neon Blue Theme */
+            --primary-gradient: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            --secondary-gradient: linear-gradient(135deg, #2ed573 0%, #7bed9f 100%);
+            --accent-gradient: linear-gradient(135deg, #ffd700 0%, #ff9f43 100%);
+            --danger-gradient: linear-gradient(135deg, #ff4757 0%, #ff6b81 100%);
+            --dark-bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-color: #f1f5f9;
+            --neon-blue: #38bdf8;
+            --bg-glow: rgba(56, 189, 248, 0.15);
+        }
+
+        /* Theme 2: Royal Gold */
+        [data-theme="gold"] {
+            --primary-gradient: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            --secondary-gradient: linear-gradient(135deg, #fccb90 0%, #d57eeb 100%);
+            --neon-blue: #ffd700;
+            --bg-glow: rgba(255, 215, 0, 0.1);
+        }
+
+        /* Theme 3: Rose Pink */
+        [data-theme="rose"] {
+            --primary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --secondary-gradient: linear-gradient(135deg, #5ee7df 0%, #b490ca 100%);
+            --neon-blue: #f472b6;
+            --bg-glow: rgba(244, 114, 182, 0.1);
+        }
+
+        /* Theme 4: Emerald Green */
+        [data-theme="emerald"] {
+            --primary-gradient: linear-gradient(135deg, #34e89e 0%, #0f3443 100%);
+            --secondary-gradient: linear-gradient(135deg, #a8ff78 0%, #78ffd6 100%);
+            --neon-blue: #10b981;
+            --bg-glow: rgba(16, 185, 129, 0.1);
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', 'Pyidaungsu', sans-serif;
+            background: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, var(--bg-glow) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, var(--bg-glow) 0, transparent 50%),
+                radial-gradient(at 100% 0%, var(--bg-glow) 0, transparent 50%);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: 0.5s ease;
+        }
+
+        .container { width: 100%; max-width: 480px; padding: 15px; box-sizing: border-box; }
+
+        #login-section, #main-content, #video-player-page, #deposit-page, #buy-points-page, #sell-points-page, #admin-page, #withdraw-page, #order-page {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 25px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 { 
+            text-align: center;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+        }
+
+        h4 { color: var(--neon-blue); border-left: 4px solid var(--neon-blue); padding-left: 10px; margin-top: 25px; }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(15, 23, 42, 0.6);
+            color: white;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            background: var(--primary-gradient);
+            color: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+
+        .wallet-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stats-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 18px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats-card small { color: #94a3b8; letter-spacing: 1px; font-weight: 600; display: block; margin-bottom: 5px;}
+        .stats-card span { display: block; font-size: 1.4rem; font-weight: 800; margin-top: 5px; }
+        
+        .card-logo { width: 30px; height: 30px; margin-bottom: 5px; object-fit: contain; }
+        .btn-logo { width: 18px; height: 18px; object-fit: contain; }
+
+        .stats-card::after {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px;
+            background: var(--primary-gradient);
+        }
+        .stats-card.mmk::after { background: var(--secondary-gradient); }
+
+        .exchange-box {
+            background: rgba(56, 189, 248, 0.05);
+            padding: 15px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 1px dashed rgba(56, 189, 248, 0.3);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .video-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 18px;
+            padding: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: 0.3s;
+            position: relative;
+        }
+
+        .video-card:hover { background: rgba(255, 255, 255, 0.07); }
+
+        .video-thumb {
+            width: 100%;
+            height: 95px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+        .point-badge {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--accent-gradient);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .timer-display {
+            font-size: 28px;
+            font-weight: 900;
+            text-align: center;
+            margin: 20px 0;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+        }
+
+        .limit-info {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 30px;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #94a3b8;
+        }
+
+        .payment-info {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 18px;
+            margin-bottom: 15px;
+        }
+
+        .payment-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.03);
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .copy-btn { width: auto; padding: 6px 12px; font-size: 10px; background: #334155; }
+
+        .upload-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 18px;
+            padding: 10px;
+            text-align: center;
+            margin: 15px 0;
+            transition: 0.3s;
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-img {
+            width: 100%;
+            max-width: 100%; /* ကွန်တိန်နာအပြည့် */
+            height: auto; /* မူရင်းအချိုးအစားအတိုင်း */
+            max-height: 400px; /* အရမ်းကြီးမသွားအောင် ကန့်သတ် */
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto;
+            object-fit: contain; /* ပုံမပြားသွားအောင် */
+        }
+
+        .hidden { display: none; }
+        
+        #player-container { 
+            width: 100%; 
+            aspect-ratio: 16/9; 
+            border-radius: 18px; 
+            overflow: hidden; 
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .admin-item {
+            background: rgba(30, 41, 59, 0.9);
+            padding: 18px;
+            border-radius: 20px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .admin-item b { color: var(--neon-blue); font-size: 14px; }
+        .admin-item small { color: #94a3b8; }
+
+        .admin-tabs { display: flex; gap: 8px; margin-bottom: 25px; flex-wrap: wrap; justify-content: center;}
+        .admin-tabs button { width: auto; padding: 10px 15px; font-size: 11px; border-radius: 30px;}
+
+        .theme-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 50px;
+        }
+        .theme-dot {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: 0.3s;
+        }
+        .theme-dot:hover { transform: scale(1.2); border-color: white; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.3); border-radius: 10px; }
+
+        /* Admin Advanced Styles */
+        .admin-control-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .admin-btn-row { display: flex; gap: 5px; }
+        .small-input { padding: 8px !important; font-size: 12px !important; margin: 0 !important; height: 35px; }
+        .admin-action-btn { font-size: 10px; padding: 8px; width: auto; height: 35px; }
+
+        /* Day Selector Styles */
+        .day-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 10px 0;
+            justify-content: center;
+        }
+        .day-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255,255,255,0.05);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+        .day-item input { width: auto; margin: 0; }
+
+        /* Reward Modal Effects */
+        .reward-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: 0.5s;
+        }
+        .reward-overlay.show { opacity: 1; visibility: visible; }
+        .reward-card {
+            background: var(--card-bg);
+            padding: 40px; border-radius: 30px; text-align: center;
+            border: 2px solid var(--neon-blue);
+            transform: scale(0.5); transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .reward-overlay.show .reward-card { transform: scale(1); }
+        .reward-logo { width: 100px; height: 100px; margin-bottom: 20px; animation: bounce 1s infinite alternate; }
+        .reward-amount { font-size: 40px; font-weight: 900; background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-15px); } }
+
+        /* --- Order Page Specific Styles --- */
+        .order-list { max-height: 400px; overflow-y: auto; margin-top: 10px; }
+        .order-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 13px;
+        }
+        .order-header { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 5px; margin-bottom: 8px; }
+        .order-id { font-size: 10px; color: #64748b; }
+        .order-status { font-weight: bold; border-radius: 5px; padding: 2px 6px; font-size: 11px; }
+        .status-approved { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .status-pending { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+        .status-rejected { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+
+    </style>
+</head>
+<body data-theme="default">
+
+<div id="reward-modal" class="reward-overlay">
+    <div class="reward-card">
+        <img src="https://i.ibb.co/0VVN5trf/1000012033.png" class="reward-logo" alt="Reward">
+        <h3 style="margin: 0; color: #fff;">ဂုဏ်ယူပါတယ်!</h3>
+        <div class="reward-amount">+<span id="modal-points">0</span> Pts</div>
+        <p style="color: #94a3b8; font-size: 14px;">ဆုလာဘ် ရရှိပြီးပါပြီ</p>
+        <button onclick="closeRewardModal()" style="margin-top: 20px; width: 100%;">အိုကေ</button>
+    </div>
+</div>
+
+<div class="container">
+    <div id="login-section">
+        <h2>Mochi Video Work</h2>
+        <input type="text" id="username" placeholder="အမည် (Username)">
+        <input type="number" id="phone" placeholder="ဖုန်းနံပါတ်">
+        <button id="login-btn" onclick="handleLogin()">ဝင်ရောက်ပါ (LOGIN)</button>
+        <p style="text-align:center; font-size: 12px; color: #64748b; margin-top: 20px;">
+            အကောင့်မရှိသေးပါက <br>
+            Admin ကို ဆက်သွယ်ပါ: <a href="https://t.me/mo_chi18" style="color: var(--neon-blue); text-decoration: none; font-weight: bold;">@mo_chi18</a>
+        </p>
+    </div>
+
+    <div id="main-content" class="hidden">
+        <div class="wallet-container">
+            <div class="stats-card">
+                <img src="https://i.ibb.co/0VVN5trf/1000012033.png" class="card-logo" alt="Points">
+                <small>လက်ကျန်ပွိုင့်</small>
+                <span id="points">0</span>
+            </div>
+            <div class="stats-card mmk">
+                <img src="https://i.ibb.co/wFtsPJM3/1000012034.png" class="card-logo" alt="MMK">
+                <small>လက်ကျန်ငွေ (ကျပ်)</small>
+                <span id="balance">0</span>
+            </div>
+        </div>
+
+        <div class="limit-info">ယနေ့ကြည့်ရှုနိုင်သည့်အကြိမ်ရေ: <strong id="view-limit" style="color:white">5</strong> / 5</div>
+
+        <div class="exchange-box">
+            <button onclick="showPage('deposit-page')" style="background: var(--secondary-gradient); margin-bottom: 10px;">
+                <img src="https://i.ibb.co/wFtsPJM3/1000012034.png" class="btn-logo"> ငွေသွင်းရန် (DEPOSIT)
+            </button>
+            <button onclick="showPage('withdraw-page')" style="background: var(--danger-gradient); margin-bottom: 10px;">
+                <img src="https://i.ibb.co/wFtsPJM3/1000012034.png" class="btn-logo"> ငွေထုတ်ရန် (WITHDRAW)
+            </button>
+            
+            <button onclick="loadUserOrders()" style="background: #6366f1; margin-bottom: 10px;">
+                📑 အော်ဒါမှတ်တမ်းကြည့်ရန်
+            </button>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="showPage('buy-points-page')" style="background: var(--primary-gradient); font-size: 11px;">
+                    <img src="https://i.ibb.co/0VVN5trf/1000012033.png" class="btn-logo"> ပွိုင့်ဝယ်ရန်
+                </button>
+                <button onclick="showPage('sell-points-page')" style="background: #8b5cf6; font-size: 11px;">
+                    <img src="https://i.ibb.co/wFtsPJM3/1000012034.png" class="btn-logo"> ပွိုင့်လဲလှယ်ရန်
+                </button>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin: 15px 0;">
+            <small style="color:#94a3b8">Design ပြောင်းရန် ရွေးချယ်ပါ</small>
+            <div class="theme-selector">
+                <div class="theme-dot" style="background: #38bdf8;" onclick="changeTheme('default')"></div>
+                <div class="theme-dot" style="background: #ffd700;" onclick="changeTheme('gold')"></div>
+                <div class="theme-dot" style="background: #f472b6;" onclick="changeTheme('rose')"></div>
+                <div class="theme-dot" style="background: #10b981;" onclick="changeTheme('emerald')"></div>
+            </div>
+        </div>
+        
+        <h4>ဗီဒီယိုများ ကြည့်ရှုရန်</h4>
+        <div class="video-grid" id="video-list"></div>
+    </div>
+
+    <div id="order-page" class="hidden">
+        <h2>အော်ဒါမှတ်တမ်း</h2>
+        <div class="admin-tabs">
+            <button onclick="renderOrders('deposit')" style="background:#0ea5e9">ငွေသွင်းများ</button>
+            <button onclick="renderOrders('withdraw')" style="background:#ef4444">ငွေထုတ်များ</button>
+        </div>
+        <div id="order-list-container" class="order-list">
+            <p style="text-align:center; color: #64748b;">အမျိုးအစား ရွေးချယ်ပါ</p>
+        </div>
+        <button onclick="showPage('main-content')" style="background: #475569; margin-top: 20px;">နောက်သို့</button>
+    </div>
+
+    <div id="admin-page" class="hidden">
+        <h2>အက်ဒမင် (ADMIN)</h2>
+        <div class="admin-tabs">
+            <button onclick="switchAdminSection('admin-deposits', loadAdminDeposits)" style="background:#0ea5e9">ငွေသွင်းများ</button>
+            <button onclick="switchAdminSection('admin-withdraws', loadAdminWithdraws)" style="background:#ef4444">ငွေထုတ်များ</button>
+            <button onclick="switchAdminSection('admin-users', loadAdminUsers)" style="background:#8b5cf6">အသုံးပြုသူများ</button>
+            <button onclick="switchAdminSection('admin-videos', loadAdminVideos)" style="background:#f59e0b">ဗီဒီယိုများ</button>
+            <button onclick="switchAdminSection('admin-settings', loadAdminSettings)" style="background:#22c55e">ဆက်တင်များ</button>
+            <button onclick="goBackToLogin()" style="background:#475569">ထွက်ရန်</button>
+        </div>
+        
+        <div id="admin-content-wrapper" style="max-height: 500px; overflow-y: auto; padding: 5px;">
+            <div id="admin-deposits" class="admin-section hidden"></div>
+            <div id="admin-withdraws" class="admin-section hidden"></div>
+            <div id="admin-users" class="admin-section hidden"></div>
+            <div id="admin-videos" class="admin-section hidden"></div>
+            <div id="admin-settings" class="admin-section hidden"></div>
+            
+            <div id="admin-placeholder" style="text-align:center; color: #64748b; margin-top: 20px;">အမျိုးအစား ရွေးချယ်ပါ</div>
+        </div>
+    </div>
+
+    <div id="deposit-page" class="hidden">
+        <h2>ငွေသွင်းရန်</h2>
+        <div class="payment-info">
+            <div class="payment-row">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYJFi87sRgRtvI-SIXDtvnazbbpBYa_z2H-jUviY8jPw&s" alt="KPay" style="width:30px; border-radius:6px;">
+                    <span style="font-size:13px;">09262967514</span>
+                </div>
+                <button class="copy-btn" onclick="copyNumber('09262967514')">မိတ္တူကူးရန်</button>
+            </div>
+            <div class="payment-row">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSW1hsu8v7NxfdTtDE-ong9Aq5j4Zq0bMRpweBQLxm0jQ&s" alt="Wave" style="width:30px; border-radius:6px;">
+                    <span style="font-size:13px;">09883174701</span>
+                </div>
+                <button class="copy-btn" onclick="copyNumber('09883174701')">မိတ္တူကူးရန်</button>
+            </div>
+        </div>
+        <input type="number" id="deposit-amount" placeholder="သွင်းမည့်ပမာဏ (ကျပ်)">
+        <div class="upload-container" onclick="document.getElementById('deposit-screenshot').click()">
+            <img src="https://i.ibb.co/Tx2wdzS1/1000012039.png" id="screenshot-preview" class="upload-img" alt="Upload Screenshot">
+            <span id="file-name-display" style="font-size: 10px; color: #64748b; margin-top: 5px; display: block;">ပြေစာပုံ တင်ပေးပါ</span>
+        </div>
+        <input type="file" id="deposit-screenshot" accept="image/*" style="display:none" onchange="displayFileName(this)">
+        <button onclick="submitDeposit()" style="background: var(--secondary-gradient); margin-bottom:10px;">ငွေသွင်းတင်ပြရန်</button>
+        <button onclick="showPage('main-content')" style="background: #475569;">ပယ်ဖျက်ရန်</button>
+    </div>
+
+    <div id="withdraw-page" class="hidden">
+        <h2>ငွေထုတ်ယူရန်</h2>
+        <p style="text-align: center; font-size: 12px; color:#94a3b8;">အနည်းဆုံး ထုတ်ယူငွေ: ၅၀၀၀ ကျပ်</p>
+        
+        <label style="font-size: 12px; color:#94a3b8; margin-left: 5px;">Payment ရွေးချယ်ပါ</label>
+        <select id="withdraw-method">
+            <option value="KPay">KPay</option>
+            <option value="WavePay">WavePay</option>
+        </select>
+        
+        <input type="number" id="withdraw-phone" placeholder="ငွေလက်ခံမည့် ဖုန်းနံပါတ်">
+        <input type="number" id="withdraw-amount" placeholder="ထုတ်ယူမည့် ပမာဏ (ကျပ်)">
+        
+        <button onclick="handleWithdraw()" style="background: var(--danger-gradient); margin-bottom:10px;">ငွေထုတ်ရန် တောင်းဆိုမည်</button>
+        <button onclick="showPage('main-content')" style="background: #475569;">ပယ်ဖျက်ရန်</button>
+    </div>
+
+    <div id="buy-points-page" class="hidden">
+        <h2>ပွိုင့်ဝယ်ယူရန်</h2>
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="https://i.ibb.co/0VVN5trf/1000012033.png" style="width:40px;">
+        </div>
+        <p id="buy-rate-info" style="text-align: center; font-size: 12px; color:#94a3b8;">နှုန်းထား: ၁၀၀၀ ကျပ် = ၁၀၀၀ ပွိုင့်</p>
+        <input type="number" id="buy-amount-mmk" placeholder="ဝယ်ယူမည့် ငွေပမာဏ">
+        <button onclick="handleBuyPoints()" style="background: var(--primary-gradient); margin-bottom:10px;">ဝယ်ယူမည်</button>
+        <button onclick="showPage('main-content')" style="background: #475569;">ပယ်ဖျက်ရန်</button>
+    </div>
+
+    <div id="sell-points-page" class="hidden">
+        <h2>ပွိုင့်လဲလှယ်ရန်</h2>
+        <div style="text-align: center; margin-bottom: 10px;">
+            <img src="https://i.ibb.co/wFtsPJM3/1000012034.png" style="width:40px;">
+        </div>
+        <p id="sell-rate-info" style="text-align: center; font-size: 12px; color:#94a3b8;">နှုန်းထား: ၁၀၀၀ ပွိုင့် = ၈၀၀ ကျပ်</p>
+        <input type="number" id="sell-amount-points" placeholder="လဲလှယ်မည့် ပွိုင့်ပမာဏ">
+        <button onclick="handleSellPoints()" style="background: #8b5cf6; margin-bottom:10px;">ငွေအဖြစ်လဲလှယ်မည်</button>
+        <button onclick="showPage('main-content')" style="background: #475569;">ပယ်ဖျက်ရန်</button>
+    </div>
+
+    <div id="video-player-page" class="hidden">
+        <div id="player-container">
+            <iframe id="main-video-frame" width="100%" height="100%" src="" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+        </div>
+        <div class="timer-display"><span id="timer">60</span>s</div>
+        <p id="status-msg" style="text-align:center; color:#94a3b8; font-size:12px; margin-bottom: 20px;">Video ကို စက္ကန့် အနည်းငယ် ကြည့်ပိး Point ရယူပါ...</p>
+        <div style="display:flex; gap:10px;">
+            <button style="background:#475569" onclick="goBack()">ခဏနေမှကြည့်မည်</button>
+            <button id="claim-btn" disabled onclick="claimReward()" style="background:var(--secondary-gradient)">ဆုလာဘ် ရယူရန်</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = { databaseURL: "https://mgzandiamondsshop-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // --- TELEGRAM CONFIG ---
+    const BOT_TOKEN = "7858270766:AAETCC1W6mIneY7-lhcrDvaNdcwaoRHcfEE";
+    const CHAT_ID = "7592705124";
+
+    async function sendTelegramMessage(text) {
+        const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(text)}&parse_mode=HTML`;
+        try {
+            await fetch(url);
+        } catch (error) {
+            console.error("Telegram Error:", error);
+        }
+    }
+
+    let currentPoints = 0, currentBalance = 0, dailyLimit = 5, minDepositRequired = 0;
+    let currentUserPhone = "", currentUserName = "";
+    let timerInterval, delayTimeout, timeLeft = 60, currentVideoReward = 0;
+    let currentActiveVideoId = ""; 
+    
+    // Default Exchange Rate (Admin မှ ပြောင်းလဲနိုင်သည်)
+    let pointRate = 0.8; // ၁ ပွိုင့် = ၀.၈ ကျပ်
+
+    const defaultVideos = [
+        { id: 'aqz-KE-bpKQ', title: 'Larva 1', duration: 20 }, 
+        { id: 't0Q2otsqC4I', title: 'Larva 2', duration: 30 }
+    ];
+
+    function changeTheme(themeName) {
+        document.body.setAttribute('data-theme', themeName);
+        localStorage.setItem('user-theme', themeName);
+    }
+
+    const savedTheme = localStorage.getItem('user-theme');
+    if(savedTheme) changeTheme(savedTheme);
+
+    function calculatePoints(sec) {
+        if (sec <= 20) return 25;
+        if (sec <= 30) return 35;
+        if (sec <= 40) return 50;
+        if (sec <= 50) return 70;
+        return 100;
+    }
+
+    async function loadExchangeRate() {
+        const snapshot = await database.ref('settings/pointRate').once('value');
+        if(snapshot.exists()) {
+            pointRate = snapshot.val();
+        }
+        updateRateDisplay();
+    }
+
+    function updateRateDisplay() {
+        if(document.getElementById('sell-rate-info')) {
+            document.getElementById('sell-rate-info').innerText = `နှုန်းထား: ၁၀၀၀ ပွိုင့် = ${1000 * pointRate} ကျပ်`;
+        }
+        // Admin သတ်မှတ်ထားတဲ့ pointRate အတိုင်း Buy Rate ကိုလည်းတွက်ပြမယ်
+        if(document.getElementById('buy-rate-info')) {
+            // ၁ ကျပ်ဖိုးဝယ်ရင် ၁/pointRate ပွိုင့်ရမယ်
+            const ptsPer1000MMK = Math.floor(1000 / pointRate);
+            document.getElementById('buy-rate-info').innerText = `နှုန်းထား: ၁၀၀၀ ကျပ် = ${ptsPer1000MMK} ပွိုင့်`;
+        }
+    }
+
+    function saveUserData() {
+        if (!currentUserPhone) return;
+        database.ref('users/' + currentUserPhone).update({
+            points: currentPoints, balance: currentBalance,
+            dailyLimit: dailyLimit, username: currentUserName,
+            minDepositRequired: minDepositRequired
+        });
+    }
+
+    async function handleLogin() {
+        const user = document.getElementById('username').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        if(!user || !phone) return alert("အချက်အလက်များ ဖြည့်ပါ");
+
+        if(user === "mgzan201" && phone === "09262967514") {
+            showPage('admin-page');
+            switchAdminSection('admin-deposits', loadAdminDeposits);
+            return;
+        }
+
+        document.getElementById('login-btn').innerText = "စောင့်ဆိုင်းပါ...";
+        const snapshot = await database.ref('users/' + phone).once('value');
+        const data = snapshot.val();
+
+        if (data) {
+            if(data.status !== "active") {
+                alert("သင့်အကောင့်မှာ Active မဖြစ်သေးပါ။ Admin (@mo_chi18) ကို ဆက်သွယ်ပါ။");
+                document.getElementById('login-btn').innerText = "ဝင်ရောက်ပါ (LOGIN)";
+                return;
+            }
+            
+            const now = new Date().toLocaleString();
+            await database.ref('users/' + phone).update({ lastLogin: now });
+
+            currentUserPhone = phone; currentUserName = user;
+            currentPoints = data.points || 0;
+            currentBalance = data.balance || 0;
+            dailyLimit = (data.dailyLimit !== undefined) ? data.dailyLimit : 5;
+            minDepositRequired = data.minDepositRequired || 0;
+            
+            await loadExchangeRate(); 
+            updateDisplay();
+            showPage('main-content');
+            loadVideos();
+        } else {
+            alert("အကောင့်မရှိပါ။ Admin (@mo_chi18) ကို ဆက်သွယ်ပါ။");
+        }
+        document.getElementById('login-btn').innerText = "ဝင်ရောက်ပါ (LOGIN)";
+    }
+
+    async function handleWithdraw() {
+        const settingsSnap = await database.ref('settings/withdrawDays').once('value');
+        const allowedDays = settingsSnap.val() || [];
+        const today = new Date().getDay();
+        const dayNames = ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"];
+
+        if (allowedDays.length > 0 && !allowedDays.includes(today)) {
+            let allowedNames = allowedDays.map(d => dayNames[d]).join(", ");
+            return alert("ယနေ့သည် ငွေထုတ်ရက် မဟုတ်ပါ။ ငွေထုတ်နိုင်သောရက်များမှာ (" + allowedNames + ") ဖြစ်ပါသည်။");
+        }
+
+        const method = document.getElementById('withdraw-method').value;
+        const phone = document.getElementById('withdraw-phone').value.trim();
+        const amount = parseInt(document.getElementById('withdraw-amount').value);
+
+        if(!phone || isNaN(amount)) return alert("အချက်အလက်များ မှန်ကန်စွာ ဖြည့်သွင်းပါ။");
+        if(amount < 5000) return alert("အနည်းဆုံး ၅၀၀၀ ကျပ်မှ စတင်ထုတ်ယူနိုင်ပါသည်။");
+        if(amount > currentBalance) return alert("လက်ကျန်ငွေ မလုံလောက်ပါ။");
+
+        const depositSnap = await database.ref('deposits').orderByChild('phone').equalTo(currentUserPhone).once('value');
+        const deposits = depositSnap.val();
+        let totalDeposited = 0;
+
+        if (deposits) {
+            for (let key in deposits) {
+                if (deposits[key].status === 'approved') {
+                    totalDeposited += parseInt(deposits[key].amount);
+                }
+            }
+        }
+
+        if (totalDeposited < minDepositRequired) {
+            return alert("ငွေထုတ်ယူနိုင်ရန်အတွက် ဤအကောင့်ထဲသို့ အနည်းဆုံး " + minDepositRequired + " ကျပ် အောင်မြင်စွာ ငွေသွင်းထားရန် လိုအပ်ပါသည်။ (သင်သွင်းပြီးသမျှစုစုပေါင်း: " + totalDeposited + " ကျပ်)");
+        }
+
+        if(confirm(`${amount} ကျပ်ကို ${method} (${phone}) သို့ ထုတ်ယူရန် သေချာပါသလား?`)) {
+            currentBalance -= amount;
+            updateDisplay();
+            saveUserData();
+
+            await database.ref('withdrawals').push({
+                username: currentUserName,
+                phone: currentUserPhone,
+                receivePhone: phone,
+                method: method,
+                amount: amount,
+                status: 'pending',
+                timestamp: Date.now()
+            });
+
+            const msg = `💰 <b>ငွေထုတ်ယူမှုတောင်းဆိုချက်</b>\n\n👤 အမည်: ${currentUserName}\n📱 ဖုန်း: ${currentUserPhone}\n💸 ပမာဏ: ${amount} ကျပ်\n🏦 Method: ${method}\n📞 လက်ခံဖုန်း: ${phone}\n⏰ အချိန်: ${new Date().toLocaleString()}`;
+            sendTelegramMessage(msg);
+
+            alert("ငွေထုတ်ယူမှု တောင်းဆိုပြီးပါပြီ။ ၂၄ နာရီအတွင်း အက်ဒမင်မှ လွှဲပေးပါလိမည်။");
+            showPage('main-content');
+        }
+    }
+
+    async function loadUserOrders() {
+        showPage('order-page');
+        renderOrders('deposit');
+    }
+
+    async function renderOrders(type) {
+        const container = document.getElementById('order-list-container');
+        container.innerHTML = "အချက်အလက်များ ရယူနေသည်...";
+        
+        const path = type === 'deposit' ? 'deposits' : 'withdrawals';
+        const snapshot = await database.ref(path).orderByChild('phone').equalTo(currentUserPhone).once('value');
+        const data = snapshot.val();
+        
+        container.innerHTML = "";
+        if (!data) {
+            container.innerHTML = `<p style="text-align:center; color:#64748b; margin-top:20px;">မှတ်တမ်းမရှိသေးပါ။</p>`;
+            return;
+        }
+
+        const items = Object.keys(data).map(key => ({ id: key, ...data[key] }));
+        items.sort((a, b) => b.timestamp - a.timestamp);
+
+        items.forEach(item => {
+            const date = new Date(item.timestamp).toLocaleString();
+            const statusClass = `status-${item.status}`;
+            const paymentMethod = item.method || (type === 'deposit' ? 'Kpay/Wave' : '-');
+            
+            container.innerHTML += `
+                <div class="order-card">
+                    <div class="order-header">
+                        <span class="order-id">ID: ${item.id.substring(1, 10)}</span>
+                        <span class="order-status ${statusClass}">${item.status.toUpperCase()}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <span>ပမာဏ:</span>
+                        <b style="color:var(--neon-blue)">${item.amount} ကျပ်</b>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                        <span>Payment:</span>
+                        <span>${paymentMethod}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8;">
+                        <span>ရက်စွဲ:</span>
+                        <span>${date}</span>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // --- ADMIN NEW LOGIC ---
+    function switchAdminSection(sectionId, loadFunc) {
+        // Hide all admin sections first
+        document.querySelectorAll('.admin-section').forEach(s => {
+            s.classList.add('hidden');
+            s.innerHTML = ""; // Clear content to prevent flickering or double content
+        });
+        document.getElementById('admin-placeholder').classList.add('hidden');
+        
+        // Show the target section
+        const activeSection = document.getElementById(sectionId);
+        activeSection.classList.remove('hidden');
+        
+        // Run the loading function
+        if (loadFunc) loadFunc();
+    }
+
+    // --- ADMIN FUNCTIONS ---
+    async function loadAdminSettings() {
+        const content = document.getElementById('admin-settings');
+        content.innerHTML = "<h4>ဆက်တင်များ</h4>";
+        
+        const settingsSnap = await database.ref('settings').once('value');
+        const settings = settingsSnap.val() || {};
+        const savedDays = settings.withdrawDays || [];
+        const currentRate = settings.pointRate || 0.8;
+        
+        let html = `
+        <div class="admin-item" style="background: rgba(34, 197, 94, 0.1); border: 1px solid #22c55e;">
+            <b>Point Exchange Rate ပြောင်းရန်</b><br>
+            <small>၁ ပွိုင့် လဲလျှင် User ရမည့် ငွေပမာဏကို သတ်မှတ်ပါ။ (ဥပမာ- 0.8 သို့မဟုတ် 1)</small>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <input type="number" step="0.1" id="new-point-rate" value="${currentRate}" class="small-input" style="flex:1;">
+                <button onclick="savePointRate()" style="background:#22c55e; width:auto; padding:0 15px;">သိမ်းမည်</button>
+            </div>
+        </div>
+
+        <div class="admin-item">
+            <b>ငွေထုတ်ရက် သတ်မှတ်ရန်</b><br>
+            <small>User များ ငွေထုတ်ယူခွင့်ရှိမည့် ရက်များကို ရွေးချယ်ပေးပါ။</small>
+            <div class="day-selector">`;
+        
+        const dayNames = ["တနင်္ဂနွေ", "တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ"];
+        dayNames.forEach((name, index) => {
+            const checked = savedDays.includes(index) ? 'checked' : '';
+            html += `
+            <div class="day-item">
+                <input type="checkbox" class="withdraw-day-chk" value="${index}" ${checked}> ${name}
+            </div>`;
+        });
+
+        html += `
+            </div>
+            <button onclick="saveWithdrawDays()" style="background:var(--secondary-gradient); margin-top:10px; font-size:12px; padding:10px;">ရက်များ သိမ်းဆည်းမည်</button>
+        </div>`;
+        
+        content.innerHTML += html;
+    }
+
+    async function savePointRate() {
+        const newRate = parseFloat(document.getElementById('new-point-rate').value);
+        if(isNaN(newRate) || newRate <= 0) return alert("နှုန်းထား မှန်ကန်စွာ ထည့်ပါ။");
+        await database.ref('settings/pointRate').set(newRate);
+        pointRate = newRate;
+        alert("လဲလှယ်နှုန်းထားကို ပြောင်းလဲပြီးပါပြီ။");
+        updateRateDisplay();
+    }
+
+    async function saveWithdrawDays() {
+        const checkboxes = document.querySelectorAll('.withdraw-day-chk');
+        let selectedDays = [];
+        checkboxes.forEach(chk => {
+            if(chk.checked) selectedDays.push(parseInt(chk.value));
+        });
+        
+        await database.ref('settings/withdrawDays').set(selectedDays);
+        alert("ငွေထုတ်ရက်များ သိမ်းဆည်းပြီးပါပြီ။");
+    }
+
+    async function loadAdminVideos() {
+        const content = document.getElementById('admin-videos');
+        content.innerHTML = "ဗီဒီယိုစာရင်း ဆွဲယူနေသည်...";
+        
+        const snapshot = await database.ref('videos').once('value');
+        const vData = snapshot.val();
+        
+        let html = `
+        <div class="admin-item" style="background: rgba(56,189,248,0.1); border: 1px solid var(--neon-blue);">
+            <h4 style="margin-top:0;">ဗီဒီယိုအသစ် ထည့်ရန်</h4>
+            <input type="text" id="new-v-title" placeholder="ဗီဒီယို အမည်" style="margin:5px 0;">
+            <input type="text" id="new-v-url" placeholder="Youtube Link (သို့) ID" style="margin:5px 0;">
+            <input type="number" id="new-v-sec" placeholder="ကြည့်ရမည့် စက္ကန့်" style="margin:5px 0;">
+            <button onclick="createNewVideo()" style="padding:10px; font-size:11px; background:var(--secondary-gradient); margin-top:10px;">သိမ်းဆည်းမည်</button>
+        </div>
+        <h4 style="margin-bottom:15px;">လက်ရှိ ဗီဒီယိုများ</h4>`;
+
+        if(!vData) { html += "<p style='text-align:center; font-size:12px;'>ဗီဒီယို မရှိသေးပါ။</p>"; }
+        else {
+            for(let key in vData) {
+                html += `
+                <div class="admin-item" style="display:flex; justify-content:space-between; align-items:center; border-left: 5px solid var(--neon-blue);">
+                    <div><b>${vData[key].title}</b><br><small>${vData[key].duration} Sec (+${calculatePoints(vData[key].duration)} Pts)</small></div>
+                    <button onclick="deleteVideo('${key}')" style="background:var(--danger-gradient); width:auto; padding:8px 12px; font-size:10px; border-radius:8px;">ဖျက်မည်</button>
+                </div>`;
+            }
+        }
+        content.innerHTML = html;
+    }
+
+    async function createNewVideo() {
+        const title = document.getElementById('new-v-title').value.trim();
+        const urlInput = document.getElementById('new-v-url').value.trim();
+        const duration = parseInt(document.getElementById('new-v-sec').value);
+        if(!title || !urlInput || !duration) return alert("အချက်အလက် အကုန်ဖြည့်ပါ");
+        let videoId = urlInput;
+        if(urlInput.includes("v=")) videoId = urlInput.split('v=')[1].split('&')[0];
+        else if(urlInput.includes("youtu.be/")) videoId = urlInput.split('youtu.be/')[1].split('?')[0];
+        await database.ref('videos').push({ title: title, id: videoId, duration: duration });
+        alert("ဗီဒီယိုအသစ် ထည့်ပြီးပါပြီ!");
+        loadAdminVideos();
+    }
+
+    async function deleteVideo(key) { if(confirm("ဤဗီဒီယိုကို ဖျက်မှာ သေချာပါသလား?")) { await database.ref('videos/' + key).remove(); loadAdminVideos(); } }
+
+    async function loadAdminDeposits() {
+        const content = document.getElementById('admin-deposits');
+        content.innerHTML = "အချက်အလက်များ ဆွဲယူနေသည်...";
+        const snapshot = await database.ref('deposits').once('value');
+        const deposits = snapshot.val();
+        
+        let html = "<h4>ဆိုင်းငံ့ ငွေသွင်းမှုများ</h4>";
+        if(!deposits) {
+            content.innerHTML = html + "<p style='text-align:center; color:#64748b'>ငွေသွင်းမှု မရှိသေးပါ။</p>";
+            return;
+        }
+        
+        let found = false;
+        for(let key in deposits) {
+            if(deposits[key].status === "pending") {
+                found = true;
+                html += `
+                <div class="admin-item" style="border-left: 5px solid #0ea5e9;">
+                    <div style="margin-bottom:10px;"><b>ဖုန်း: ${deposits[key].phone}</b> <br><small>ပမာဏ: ${deposits[key].amount} ကျပ်</small></div>
+                    <div style="display:flex; gap:10px;">
+                        <button onclick="approveDeposit('${key}', '${deposits[key].phone}', ${deposits[key].amount})" style="background:var(--secondary-gradient); font-size:10px; padding:10px;">လက်ခံမည်</button>
+                        <button onclick="rejectDeposit('${key}')" style="background:var(--danger-gradient); font-size:10px; padding:10px;">ပယ်ဖျက်မည်</button>
+                    </div>
+                </div>`;
+            }
+        }
+        if(!found) html += "<p style='text-align:center; color:#64748b'>ဆိုင်းငံ့ထားသော ငွေသွင်းမှု မရှိပါ။</p>";
+        content.innerHTML = html;
+    }
+
+    async function loadAdminWithdraws() {
+        const content = document.getElementById('admin-withdraws');
+        content.innerHTML = "ငွေထုတ်စာရင်း ဆွဲယူနေသည်...";
+        const snapshot = await database.ref('withdrawals').once('value');
+        const withdrawals = snapshot.val();
+        
+        let html = "<h4>ငွေထုတ်တောင်းဆိုမှုများ</h4>";
+        if(!withdrawals) {
+            content.innerHTML = html + "<p style='text-align:center; color:#64748b'>ငွေထုတ်မှု မရှိသေးပါ။</p>";
+            return;
+        }
+        
+        let found = false;
+        for(let key in withdrawals) {
+            if(withdrawals[key].status === "pending") {
+                found = true;
+                html += `
+                <div class="admin-item" style="border-left: 5px solid #ef4444;">
+                    <div style="margin-bottom:10px;">
+                        <b>အမည်: ${withdrawals[key].username}</b> (${withdrawals[key].phone})<br>
+                        <small>ထုတ်မည့်ပမာဏ: ${withdrawals[key].amount} ကျပ်</small><br>
+                        <small>ပို့ရမည့်ဖုန်း: ${withdrawals[key].receivePhone} (${withdrawals[key].method})</small>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button onclick="approveWithdraw('${key}')" style="background:var(--secondary-gradient); font-size:10px; padding:10px;">ပြီးစီးကြောင်းမှတ်သားမည်</button>
+                        <button onclick="rejectWithdraw('${key}', '${withdrawals[key].phone}', ${withdrawals[key].amount})" style="background:var(--danger-gradient); font-size:10px; padding:10px;">ပယ်ဖျက်မည်</button>
+                    </div>
+                </div>`;
+            }
+        }
+        if(!found) html += "<p style='text-align:center; color:#64748b'>ဆိုင်းငံ့ထားသော ငွေထုတ်မှု မရှိပါ။</p>";
+        content.innerHTML = html;
+    }
+
+    async function approveWithdraw(key) {
+        await database.ref('withdrawals/' + key).update({ status: 'approved' });
+        alert("ငွေထုတ်မှု အောင်မြင်ကြောင်း မှတ်သားပြီးပါပြီ။"); loadAdminWithdraws();
+    }
+
+    async function rejectWithdraw(key, phone, amount) {
+        if(confirm("ဤငွေထုတ်ယူမှုကို ပယ်ဖျက်ပြီး User ဆီ ငွေပြန်ထည့်ပေးမှာလား?")) {
+            const snapshot = await database.ref('users/' + phone).once('value');
+            const user = snapshot.val();
+            const refundBalance = (user.balance || 0) + amount;
+            await database.ref('users/' + phone).update({ balance: refundBalance });
+            await database.ref('withdrawals/' + key).update({ status: 'rejected' });
+            alert("ပယ်ဖျက်ပြီး ငွေပြန်ထည့်ပေးလိုက်ပါပြီ။"); loadAdminWithdraws();
+        }
+    }
+
+    async function loadAdminUsers() {
+        const content = document.getElementById('admin-users');
+        content.innerHTML = "အသုံးပြုသူစာရင်း ဆွဲယူနေသည်...";
+        const snapshot = await database.ref('users').once('value');
+        const users = snapshot.val();
+        
+        let html = "<h4>အသုံးပြုသူ စီမံခန့်ခွဲမှု</h4>";
+        html += `
+        <div class="admin-item" style="background:rgba(139, 92, 246, 0.1); border: 1px solid #8b5cf6;">
+            <h4 style="margin-top:0; font-size:14px; color:#8b5cf6">အသုံးပြုသူအသစ် ထည့်မည်</h4>
+            <input type="text" id="new-user-name" placeholder="အသုံးပြုသူ အမည်" style="margin:5px 0;">
+            <input type="text" id="new-user-phone" placeholder="ဖုန်းနံပါတ်" style="margin:5px 0;">
+            <button onclick="createNewUser()" style="padding:10px; font-size:11px; background:#8b5cf6; margin-top:5px;">အသုံးပြုသူ ထည့်မည်</button>
+        </div>`;
+        
+        for(let phone in users) {
+            const u = users[phone];
+            const minDep = u.minDepositRequired || 0;
+            const lastLog = u.lastLogin || "မရှိသေးပါ";
+            html += `
+            <div class="admin-item" style="border-left: 5px solid ${u.status === 'active' ? '#22c55e' : '#ef4444'}">
+                <div style="margin-bottom:10px;">
+                    <b>${u.username}</b> (${phone}) <br> 
+                    <small>Point: ${u.points || 0} | Balance: ${u.balance || 0} ကျပ်</small><br>
+                    <small style="color:#f59e0b;">အနည်းဆုံးသွင်းငွေ: ${minDep} ကျပ်</small><br>
+                    <small style="color: #38bdf8; font-weight: bold;">နောက်ဆုံးဝင်ချိန်: ${lastLog}</small>
+                </div>
+                
+                <div class="admin-control-box">
+                    <div class="admin-btn-row">
+                        <input type="number" id="edit-pts-${phone}" placeholder="Point ပြင်ရန်" class="small-input">
+                        <button onclick="adminUpdateValue('${phone}', 'points', 'edit-pts-${phone}')" class="admin-action-btn" style="background:#0ea5e9">Point ပြင်မည်</button>
+                    </div>
+                    <div class="admin-btn-row" style="margin-top:5px;">
+                        <input type="number" id="edit-bal-${phone}" placeholder="ငွေပြင်ရန်" class="small-input">
+                        <button onclick="adminUpdateValue('${phone}', 'balance', 'edit-bal-${phone}')" class="admin-action-btn" style="background:#22c55e">Balance ပြင်မည်</button>
+                    </div>
+                    <div class="admin-btn-row" style="margin-top:5px;">
+                        <input type="number" id="edit-mindep-${phone}" placeholder="ထုတ်ခွင့်ပြုမည့် သွင်းငွေ" class="small-input">
+                        <button onclick="adminUpdateValue('${phone}', 'minDepositRequired', 'edit-mindep-${phone}')" class="admin-action-btn" style="background:#f59e0b">Limit ပြင်မည်</button>
+                    </div>
+                    
+                    <div class="admin-btn-row" style="margin-top:10px;">
+                        ${u.status !== 'active' ? 
+                            `<button onclick="updateUserStatus('${phone}', 'active')" style="background:#22c55e" class="admin-action-btn">အကောင့်ဖွင့်</button>` : 
+                            `<button onclick="updateUserStatus('${phone}', 'inactive')" style="background:#f59e0b" class="admin-action-btn">အကောင့်ပိတ်</button>`
+                        }
+                        <button onclick="adminUpdateValue('${phone}', 'dailyLimit', 5, true)" style="background:#8b5cf6" class="admin-action-btn">Limit Reset</button>
+                        <button onclick="deleteUser('${phone}')" style="background:#ef4444" class="admin-action-btn">ဖျက်မည်</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+        content.innerHTML = html;
+    }
+
+    async function adminUpdateValue(phone, field, inputId, isDirectValue = false) {
+        let val;
+        if(isDirectValue) { val = inputId; } 
+        else {
+            val = parseInt(document.getElementById(inputId).value);
+            if(isNaN(val)) return alert("ကိန်းဂဏန်း မှန်ကန်စွာရိုက်ပါ။");
+        }
+        let updateData = {};
+        updateData[field] = val;
+        await database.ref('users/' + phone).update(updateData);
+        alert("ပြင်ဆင်ပြီးပါပြီ။");
+        loadAdminUsers();
+    }
+
+    async function deleteUser(phone) {
+        if(confirm(phone + " အကောင့်ကို လုံးဝဖျက်ထုတ်မှာ သေချာပါသလား?")) {
+            await database.ref('users/' + phone).remove();
+            alert("ဖျက်ပြီးပါပြီ။");
+            loadAdminUsers();
+        }
+    }
+
+    async function createNewUser() {
+        const n = document.getElementById('new-user-name').value;
+        const p = document.getElementById('new-user-phone').value;
+        if(!n || !p) return alert("အချက်အလက်များ ဖြည့်ပါ");
+        await database.ref('users/' + p).set({ username: n, status: 'active', points: 0, balance: 0, dailyLimit: 5, minDepositRequired: 0, lastLogin: 'မရှိသေးပါ' });
+        alert("အသုံးပြုသူအသစ် ထည့်သွင်းပြီးပါပြီ!"); loadAdminUsers();
+    }
+
+    async function updateUserStatus(phone, status) { await database.ref('users/' + phone).update({ status: status }); loadAdminUsers(); }
+
+    async function approveDeposit(key, phone, amount) {
+        const snapshot = await database.ref('users/' + phone).once('value');
+        const user = snapshot.val();
+        const newBalance = (user.balance || 0) + amount;
+        await database.ref('users/' + phone).update({ balance: newBalance });
+        await database.ref('deposits/' + key).update({ status: 'approved' });
+        alert("ငွေသွင်းမှု အတည်ပြုပြီးပါပြီ!"); loadAdminDeposits();
+    }
+
+    async function rejectDeposit(key) { await database.ref('deposits/' + key).update({ status: 'rejected' }); alert("ငွေသွင်းမှု ပယ်ဖျက်လိုက်ပါပြီ!"); loadAdminDeposits(); }
+
+    function showPage(pageId) {
+        const pages = ['login-section', 'main-content', 'video-player-page', 'deposit-page', 'buy-points-page', 'sell-points-page', 'admin-page', 'withdraw-page', 'order-page'];
+        pages.forEach(p => document.getElementById(p).classList.add('hidden'));
+        document.getElementById(pageId).classList.remove('hidden');
+    }
+
+    function submitDeposit() {
+        const amount = parseInt(document.getElementById('deposit-amount').value);
+        const ss = document.getElementById('deposit-screenshot').files.length;
+        if (amount > 0 && ss > 0) {
+            database.ref('deposits').push().set({ 
+                phone: currentUserPhone, 
+                amount: amount, 
+                status: 'pending', 
+                timestamp: Date.now() 
+            });
+            const msg = `📥 <b>ငွေသွင်းမှုအသစ်</b>\n\n👤 အမည်: ${currentUserName}\n📱 ဖုန်း: ${currentUserPhone}\n💰 ပမာဏ: ${amount} ကျပ်\n⏰ အချိန်: ${new Date().toLocaleString()}`;
+            sendTelegramMessage(msg);
+            alert("ငွေသွင်းမှု တင်ပြပြီးပါပြီ။");
+            showPage('main-content');
+            // Reset Preview
+            document.getElementById('screenshot-preview').src = "https://i.ibb.co/Tx2wdzS1/1000012039.png";
+            document.getElementById('file-name-display').innerText = "ပြေစာပုံ တင်ပေးပါ";
+        } else { alert("ပမာဏ ရိုက်ထည့်ပြီး ပြေစာပုံ တင်ပေးပါ။"); }
+    }
+
+    async function loadVideos() {
+        const container = document.getElementById('video-list'); 
+        container.innerHTML = 'ဗီဒီယိုများ ဆွဲယူနေသည်...';
+        const userWatchedSnap = await database.ref('users/' + currentUserPhone + '/watchedVideos').once('value');
+        const watchedList = userWatchedSnap.val() || {};
+        const snapshot = await database.ref('videos').once('value');
+        const vData = snapshot.val();
+        container.innerHTML = '';
+        const videoList = vData ? Object.values(vData) : defaultVideos;
+        videoList.forEach(v => {
+            const pt = calculatePoints(v.duration);
+            const isWatched = watchedList[v.id] === true;
+            container.innerHTML += `
+            <div class="video-card" style="${isWatched ? 'opacity: 0.7;' : ''}">
+                <div class="video-thumb">
+                    <span class="point-badge" style="${isWatched ? 'background:#475569; color:white;' : ''}">
+                        ${isWatched ? 'Point ရရှိပြီး' : '+' + pt + ' Pts'}
+                    </span>
+                    <img src="https://img.youtube.com/vi/${v.id}/0.jpg">
+                </div>
+                ${isWatched 
+                    ? `<button disabled style="background:#475569;">ကြည့်ရှုပြီးပါပြီ</button>`
+                    : `<button onclick="playVideo('${v.id}', ${v.duration})">ဗီဒီယို ကြည့်မည်</button>`
+                }
+            </div>`;
+        });
+    }
+
+    function copyNumber(num) { navigator.clipboard.writeText(num).then(() => alert("မိတ္တူကူးပြီးပါပြီ: " + num)); }
+    
+    // ပုံတင်လိုက်ရင် Preview ပြပေးမယ့် function
+    function displayFileName(input) { 
+        if(input.files && input.files[0]) { 
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // အရင်ရှိနေတဲ့ icon နေရာမှာ တင်လိုက်တဲ့ပုံကို အစားထိုးပြမယ်
+                document.getElementById('screenshot-preview').src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+            document.getElementById('file-name-display').innerText = "ရွေးချယ်ထားသောဖိုင်: " + input.files[0].name; 
+        } 
+    }
+    
+    function handleBuyPoints() {
+        const amount = parseInt(document.getElementById('buy-amount-mmk').value);
+        if (amount > 0 && currentBalance >= amount) {
+            // Admin သတ်မှတ်ထားတဲ့ pointRate နဲ့ တွက်ချက်ပြီး ပွိုင့်ပေးမယ်
+            const ptsToReceive = Math.floor(amount / pointRate);
+            currentBalance -= amount; 
+            currentPoints += ptsToReceive; 
+            saveUserData(); 
+            updateDisplay();
+            alert(`ပွိုင့်ဝယ်ယူမှု အောင်မြင်ပါသည်! (+${ptsToReceive} Pts)`); 
+            showPage('main-content');
+        } else alert("လက်ကျန်ငွေ မလုံလောက်ပါ။");
+    }
+
+    function handleSellPoints() {
+        const points = parseInt(document.getElementById('sell-amount-points').value);
+        if (points > 0 && currentPoints >= points) {
+            const mmkReward = Math.floor(points * pointRate); 
+            currentPoints -= points; currentBalance += mmkReward;
+            saveUserData(); updateDisplay(); alert("ငွေအဖြစ် လဲလှယ်မှု အောင်မြင်ပါသည်!"); showPage('main-content');
+        } else alert("လက်ကျန်ပွိုင့် မလုံလောက်ပါ။");
+    }
+
+    function playVideo(videoId, duration) {
+        currentActiveVideoId = videoId;
+        showPage('video-player-page');
+        document.getElementById('main-video-frame').src = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
+        timeLeft = duration; currentVideoReward = calculatePoints(duration);
+        document.getElementById('timer').innerText = timeLeft;
+        document.getElementById('claim-btn').disabled = true;
+        document.getElementById('status-msg').innerText = "စက္ကန့် ၁၀ လောက် စောင့်ပေးပါ...";
+        if (timerInterval) clearInterval(timerInterval);
+        delayTimeout = setTimeout(() => { document.getElementById('status-msg').innerText = "ဆုလာဘ်ရရန် ဗီဒီယိုကို ကြည့်ရှုပါ!"; startTimer(); }, 10000);
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            if (timeLeft > 0) { timeLeft--; document.getElementById('timer').innerText = timeLeft; } 
+            else { clearInterval(timerInterval); document.getElementById('claim-btn').disabled = false; document.getElementById('timer').innerText = "ရပြီ!"; }
+        }, 1000);
+    }
+
+    async function claimReward() {
+        if (dailyLimit <= 0) return alert("ယနေ့အတွက် အကြိမ်ရေ ကုန်ဆုံးသွားပါပြီ။");
+        const checkSnap = await database.ref('users/' + currentUserPhone + '/watchedVideos/' + currentActiveVideoId).once('value');
+        if(checkSnap.exists()) {
+            alert("ဤဗီဒီယိုကို ကြည့်ပြီး Point ရရှိထားပြီးဖြစ်၍ ထပ်မံမရရှိနိုင်ပါ။");
+            goBack();
+            return;
+        }
+        currentPoints += currentVideoReward; 
+        dailyLimit--; 
+        await database.ref('users/' + currentUserPhone + '/watchedVideos/' + currentActiveVideoId).set(true);
+        saveUserData(); 
+        updateDisplay(); 
+        
+        document.getElementById('modal-points').innerText = currentVideoReward;
+        document.getElementById('reward-modal').classList.add('show');
+    }
+
+    function closeRewardModal() {
+        document.getElementById('reward-modal').classList.remove('show');
+        loadVideos();
+        goBack();
+    }
+
+    function goBack() { 
+        if (timerInterval) clearInterval(timerInterval); if (delayTimeout) clearTimeout(delayTimeout);
+        document.getElementById('main-video-frame').src = ""; showPage('main-content'); 
+    }
+
+    function goBackToLogin() {
+        showPage('login-section');
+    }
+
+    function updateDisplay() {
+        document.getElementById('points').innerText = currentPoints;
+        document.getElementById('balance').innerText = currentBalance;
+        document.getElementById('view-limit').innerText = dailyLimit;
+        updateRateDisplay();
+    }
+</script>
+</body>
+</html>
